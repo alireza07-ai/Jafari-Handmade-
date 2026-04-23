@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order Success - Jafari Handmade</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f6f6f6;
+      color: #222;
+      margin: 0;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
+      padding: 30px;
+      border-radius: 14px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+    }
+
+    h1 {
+      color: #1d7a2d;
+      margin-top: 0;
+    }
+
+    .order-box {
+      margin-top: 25px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 20px;
+      background: #fafafa;
+    }
+
+    .item {
+      padding: 12px 0;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .item:last-child {
+      border-bottom: none;
+    }
+
+    
+    a {
+      display: inline-block;
+      margin-top: 25px;
+      text-decoration: none;
+      color: #111;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Thank you for your order!</h1>
+    <p>Your payment was completed successfully.</p>
+
+    <div id="order-details" class="order-box">
+      <p>Loading your order...</p>
+    </div>
+
+  
+
+    <a href="products.html">Continue shopping</a>
+  </div>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:4242";
+
+    
+    function getSessionIdFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("session_id");
+    }
+
+    function renderOrder(order) {
+      const container = document.getElementById("order-details");
+
+      let itemsHtml = "";
+
+      if (order.items && order.items.length > 0) {
+        itemsHtml = order.items.map(item => `
+          <div class="item">
+            <strong>${item.name}</strong><br>
+            Quantity: ${item.qty || item.quantity || 1}<br>
+            Price: €${Number(item.price || 0).toFixed(2)}
+          </div>
+        `).join("");
+      } else {
+        itemsHtml = "<p>No items found.</p>";
+      }
+
+      container.innerHTML = `
+        <h2>Order details</h2>
+        <p><strong>Order number:</strong> ${order.order_number || "-"}</p>
+        <p><strong>Name:</strong> ${order.customer_name || "-"}</p>
+        <p><strong>Email:</strong> ${order.customer_email || "-"}</p>
+        <p><strong>Status:</strong> ${order.status || "-"}</p>
+        <p><strong>Total:</strong> €${Number(order.total || 0).toFixed(2)}</p>
+        <p><strong>Shipping address:</strong><br>${order.shipping_address_text || "-"}</p>
+        <h3>Items</h3>
+        ${itemsHtml}
+      `;
+    }
+
+    async function loadOrder() {
+      const sessionId = getSessionIdFromUrl();
+
+     
+
+      if (!sessionId) {
+        document.getElementById("order-details").innerHTML = "<p>No session_id found.</p>";
+        return;
+      }
+
+      const url = `${API_BASE}/order/${sessionId}`;
+     
+
+      const response = await fetch(url);
+     
+
+      const data = await response.json();
+    
+
+      renderOrder(data);
+     
+
+      localStorage.removeItem("cart");
+    }
+
+    loadOrder();
+  </script>
+</body>
+</html>

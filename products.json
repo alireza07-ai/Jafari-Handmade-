@@ -1,0 +1,72 @@
+[
+  {
+    "id": 4,
+    "name": "Handmade Product 4",
+    "price": 39.99,
+    "stock": 2,
+    "description": "A unique handmade item created with care.",
+    "images": [
+      "images/Bild-product-1.jpeg",
+      "images/Bild-product-2.jpeg",
+      "images/Bild-product-3.jpeg",
+      "images/Bild-product-4.jpeg"
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Handmade Product 5",
+    "price": 39.99,
+    "stock": 9,
+    "description": "A unique handmade item created with care.",
+    "images": [
+      "images/Bild-product-1.jpeg",
+      "images/Bild-product-2.jpeg",
+      "images/Bild-product-3.jpeg",
+      "images/Bild-product-4.jpeg"
+    ]
+  },
+  {
+    "id": 6,
+    "name": "Ali",
+    "price": 10.0,
+    "stock": 4,
+    "description": "Bra",
+    "images": [
+      "images/l-intro-1657017713.jpg"
+    ]
+  },
+  {
+    "id": 7,
+    "name": "asda",
+    "price": 21.0,
+    "stock": 123,
+    "description": "asd",
+    "images": []
+  },
+  {
+    "id": 8,
+    "name": "Epoxy Cutlery",
+    "price": 20.0,
+    "stock": 4,
+    "description": "Very good",
+    "images": []
+  },
+  {
+    "id": 9,
+    "name": "a",
+    "price": 21.0,
+    "stock": 9,
+    "description": "asd",
+    "images": [
+      "images\\images.jpg"
+    ]
+  },
+  {
+    "id": 10,
+    "name": "Test nummer 1",
+    "price": 21.0,
+    "stock": 9,
+    "description": "Good",
+    "images": []
+  }
+]

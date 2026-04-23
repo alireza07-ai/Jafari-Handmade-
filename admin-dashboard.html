@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard – Jafari Handmade</title>
+<link rel="stylesheet" href="../styles.css">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f7f7f7;
+      margin: 0;
+      padding: 40px;
+      color: #222;
+    }
+
+    h1 {
+      margin-bottom: 12px;
+    }
+
+    .top-links {
+      margin-bottom: 25px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .top-links a {
+      display: inline-block;
+      text-decoration: none;
+      color: white;
+      background: #222;
+      padding: 10px 16px;
+      border-radius: 8px;
+    }
+
+    .search-box {
+      margin-bottom: 25px;
+    }
+
+    .search-box input {
+      width: 100%;
+      max-width: 420px;
+      padding: 12px 14px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+      background: white;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+      margin-bottom: 35px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    }
+
+    .card h2 {
+      margin: 0 0 10px 0;
+      font-size: 18px;
+      color: #666;
+    }
+
+    .big-number {
+      font-size: 32px;
+      font-weight: bold;
+      margin: 0;
+    }
+
+    .latest-orders {
+      background: white;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    }
+
+    .latest-orders h2 {
+      margin-top: 0;
+      margin-bottom: 20px;
+    }
+
+    .order-row {
+      border-bottom: 1px solid #eee;
+      padding: 16px 0;
+    }
+
+    .order-row:last-child {
+      border-bottom: none;
+    }
+
+    .order-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .order-number {
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .order-meta {
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 6px;
+      line-height: 1.5;
+    }
+
+    .order-total {
+      font-weight: bold;
+      margin-top: 8px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      background: #e8f7ec;
+      color: #1f7a3d;
+    }
+
+    .empty-text {
+      color: #777;
+    }
+
+    .muted {
+      color: #888;
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Admin Dashboard</h1>
+  <p class="muted">Manage orders, revenue and latest customer purchases.</p>
+
+  <div class="top-links">
+    <a href="admin-dashboard.html">Dashboard</a>
+    <a href="admin-orders.html">View All Orders</a>
+    <a href="/HTML/products.html">Shop</a>
+  </div>
+
+  <div class="search-box">
+    <input
+      type="text"
+      id="searchInput"
+      placeholder="Search by order number, customer name, email or product..."
+    >
+  </div>
+
+  <div class="dashboard-grid">
+    <div class="card">
+      <h2>Total Orders</h2>
+      <p class="big-number" id="totalOrders">0</p>
+    </div>
+
+    <div class="card">
+      <h2>Total Revenue</h2>
+      <p class="big-number" id="totalRevenue">€0.00</p>
+    </div>
+
+    <div class="card">
+      <h2>Latest Order</h2>
+      <p class="big-number" id="latestOrder">-</p>
+    </div>
+  </div>
+
+  <div class="latest-orders">
+    <h2>Orders</h2>
+    <div id="latestOrdersList"></div>
+  </div>
+
+  <script>
+    let allOrders = [];
+
+    function getOrderTotal(order) {
+      return Number(
+        order.total ??
+        order.amount_total ??
+        order.total_amount ??
+        0
+      );
+    }
+
+    function getOrderDate(order) {
+      return (
+        order.date ||
+        order.created_at ||
+        order.created ||
+        order.order_date ||
+        "-"
+      );
+    }
+
+    function getOrderStatus(order) {
+      return (
+        order.status ||
+        order.payment_status ||
+        "Paid"
+      );
+    }
+
+    function getItemsText(order) {
+      if (!order.items || !order.items.length) return "No products";
+
+      return order.items.map(item => {
+        const qty = item.qty ?? item.quantity ?? 1;
+        return `${item.name} x${qty}`;
+      }).join(", ");
+    }
+
+    function formatDate(dateValue) {
+      if (!dateValue || dateValue === "-") return "-";
+
+      const parsed = new Date(dateValue);
+
+      if (isNaN(parsed.getTime())) return dateValue;
+
+      return parsed.toLocaleString("en-GB", {
+        year: "numeric",
+        month: "short",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function renderDashboard(filteredOrders) {
+      const totalOrdersEl = document.getElementById("totalOrders");
+      const totalRevenueEl = document.getElementById("totalRevenue");
+      const latestOrderEl = document.getElementById("latestOrder");
+      const latestOrdersList = document.getElementById("latestOrdersList");
+
+      totalOrdersEl.textContent = filteredOrders.length;
+
+      const revenue = filteredOrders.reduce((sum, order) => {
+        return sum + getOrderTotal(order);
+      }, 0);
+
+      totalRevenueEl.textContent = `€${revenue.toFixed(2)}`;
+
+      latestOrderEl.textContent =
+        filteredOrders.length > 0
+          ? (filteredOrders[0].order_number ?? "-")
+          : "-";
+
+      latestOrdersList.innerHTML = "";
+
+      if (filteredOrders.length === 0) {
+        latestOrdersList.innerHTML = `<p class="empty-text">No matching orders found.</p>`;
+        return;
+      }
+
+      filteredOrders.forEach(order => {
+        const customerName = order.customer_name ?? "-";
+        const customerEmail = order.customer_email ?? "-";
+        const orderNumber = order.order_number ?? "-";
+        const itemsText = getItemsText(order);
+        const total = getOrderTotal(order);
+        const dateText = formatDate(getOrderDate(order));
+        const status = getOrderStatus(order);
+
+        const row = document.createElement("div");
+        row.className = "order-row";
+        row.innerHTML = `
+          <div class="order-top">
+            <div class="order-number">${orderNumber}</div>
+            <div class="status-badge">${status}</div>
+          </div>
+          <div class="order-meta"><strong>${customerName}</strong> · ${customerEmail}</div>
+          <div class="order-meta">${itemsText}</div>
+          <div class="order-meta">Date: ${dateText}</div>
+          <div class="order-total">€${total.toFixed(2)}</div>
+        `;
+
+        latestOrdersList.appendChild(row);
+      });
+    }
+
+    function filterOrders(searchText) {
+      const value = searchText.toLowerCase().trim();
+
+      if (!value) {
+        renderDashboard(allOrders);
+        return;
+      }
+
+      const filtered = allOrders.filter(order => {
+        const orderNumber = (order.order_number ?? "").toLowerCase();
+        const customerName = (order.customer_name ?? "").toLowerCase();
+        const customerEmail = (order.customer_email ?? "").toLowerCase();
+        const itemsText = getItemsText(order).toLowerCase();
+
+        return (
+          orderNumber.includes(value) ||
+          customerName.includes(value) ||
+          customerEmail.includes(value) ||
+          itemsText.includes(value)
+        );
+      });
+
+      renderDashboard(filtered);
+    }
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch("http://127.0.0.1:4242/orders");
+        const orders = await res.json();
+
+        allOrders = Array.isArray(orders) ? orders.slice().reverse() : [];
+        renderDashboard(allOrders);
+      } catch (error) {
+        console.error("Dashboard error:", error);
+        document.getElementById("latestOrdersList").innerHTML =
+          `<p class="empty-text">Could not load dashboard data.</p>`;
+      }
+    }
+
+    document.getElementById("searchInput").addEventListener("input", function () {
+      filterOrders(this.value);
+    });
+
+    loadDashboard();
+  </script>
+
+</body>
+</html>

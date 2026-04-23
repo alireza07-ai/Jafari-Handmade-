@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Products – Jafari Handmade</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&family=Open+Sans&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="index.html" class="logo">Jafari Handmade</a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="products.html">Products</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+
+      <div class="nav-cart">
+        <a href="cart.html">Cart</a>
+        <div class="mini-cart">
+          <div id="mini-cart-items"></div>
+          <div class="mini-cart-total">
+            Total: €<span id="mini-cart-total">0.00</span>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <h1>My Products</h1>
+  <div class="products-grid" id="productsGrid"></div>
+</main>
+
+<!-- MODAL -->
+<div class="modal" id="productModal" style="display: none;">
+  <div class="modal-box">
+    <button class="close-btn" onclick="closeModal()">✕</button>
+
+    <img id="mainImage" class="main-image" src="" alt="">
+    <div class="thumbnails" id="thumbnails"></div>
+
+    <h2 id="modalTitle"></h2>
+
+    <div class="product-info">
+      <span class="price" id="modalPrice"></span>
+      <button class="buy-btn" id="modalAddBtn">Add to Cart</button>
+    </div>
+
+    <p class="stock-text" id="modalStock"></p>
+    <p id="modalDescription"></p>
+  </div>
+</div>
+
+<script>
+const API_BASE = "http://127.0.0.1:4242";
+let allProducts = [];
+
+async function loadProducts() {
+  try {
+    const res = await fetch(`${API_BASE}/products`);
+    const products = await res.json();
+
+    allProducts = Array.isArray(products) ? products : [];
+
+    const container = document.getElementById("productsGrid");
+    container.innerHTML = "";
+
+    if (!allProducts.length) {
+      container.innerHTML = "<p>No products found.</p>";
+      return;
+    }
+
+    allProducts.forEach(product => {
+      const firstImage = Array.isArray(product.images) && product.images.length
+        ? `${API_BASE}/${product.images[0]}`
+        : "";
+
+      const card = document.createElement("div");
+      card.className = "product-card";
+
+      card.innerHTML = `
+        <div class="product-card-click" data-id="${product.id}">
+          ${firstImage ? `<img src="${firstImage}" alt="${escapeHtml(product.name)}">` : ""}
+          <h3>${escapeHtml(product.name)}</h3>
+          <p>${escapeHtml(product.description || "")}</p>
+          <p>€${Number(product.price || 0).toFixed(2)}</p>
+          <p>${getStockText(product.stock)}</p>
+        </div>
+        <button class="add-cart-btn" data-id="${product.id}">Add to cart</button>
+      `;
+
+      const clickableArea = card.querySelector(".product-card-click");
+      clickableArea.addEventListener("click", () => openModal(product.id));
+
+      const addBtn = card.querySelector(".add-cart-btn");
+      addBtn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        addToCart(product.id, addBtn);
+      });
+
+      container.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error(error);
+    document.getElementById("productsGrid").innerHTML =
+      "<p>Could not load products.</p>";
+  }
+}
+
+function getStockText(stock) {
+  const stockNumber = Number(stock || 0);
+
+  if (stockNumber <= 0) {
+    return "Out of stock";
+  }
+
+  return `In stock: ${stockNumber}`;
+}
+
+function openModal(productId) {
+  const product = allProducts.find(p => Number(p.id) === Number(productId));
+  if (!product) return;
+
+  const modal = document.getElementById("productModal");
+  const mainImage = document.getElementById("mainImage");
+  const thumbnails = document.getElementById("thumbnails");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalPrice = document.getElementById("modalPrice");
+  const modalStock = document.getElementById("modalStock");
+  const modalDescription = document.getElementById("modalDescription");
+  const modalAddBtn = document.getElementById("modalAddBtn");
+
+  modalTitle.textContent = product.name || "";
+  modalPrice.textContent = `€${Number(product.price || 0).toFixed(2)}`;
+  modalStock.textContent = getStockText(product.stock);
+  modalDescription.textContent = product.description || "";
+
+  const images = Array.isArray(product.images) ? product.images.filter(Boolean) : [];
+
+  thumbnails.innerHTML = "";
+
+  if (images.length > 0) {
+    const firstFullImage = `${API_BASE}/${images[0]}`;
+    mainImage.src = firstFullImage;
+    mainImage.alt = product.name || "";
+    mainImage.style.display = "block";
+
+    images.forEach(imagePath => {
+      const fullImagePath = `${API_BASE}/${imagePath}`;
+
+      const thumb = document.createElement("img");
+      thumb.src = fullImagePath;
+      thumb.alt = product.name || "";
+      thumb.style.cursor = "pointer";
+
+      thumb.addEventListener("click", () => {
+        mainImage.src = fullImagePath;
+      });
+
+      thumbnails.appendChild(thumb);
+    });
+  } else {
+    mainImage.src = "";
+    mainImage.alt = "";
+    mainImage.style.display = "none";
+  }
+
+  modalAddBtn.onclick = () => addToCart(product.id, modalAddBtn);
+
+  if (Number(product.stock || 0) <= 0) {
+    modalAddBtn.disabled = true;
+    modalAddBtn.textContent = "Out of stock";
+  } else {
+    modalAddBtn.disabled = false;
+    modalAddBtn.textContent = "Add to Cart";
+  }
+
+  modal.style.display = "flex";
+}
+
+function closeModal() {
+  document.getElementById("productModal").style.display = "none";
+}
+
+window.addEventListener("click", function(event) {
+  const modal = document.getElementById("productModal");
+  if (event.target === modal) {
+    closeModal();
+  }
+});
+
+function getCart() {
+  return JSON.parse(localStorage.getItem("cart")) || [];
+}
+
+function saveCart(cart) {
+  localStorage.setItem("cart", JSON.stringify(cart));
+}
+
+function addToCart(productId, button) {
+  const product = allProducts.find(p => Number(p.id) === Number(productId));
+  if (!product) return;
+
+  if (Number(product.stock || 0) <= 0) {
+    alert("This product is out of stock.");
+    return;
+  }
+
+  const cart = getCart();
+  const existingItem = cart.find(item => Number(item.id) === Number(product.id));
+
+  if (existingItem) {
+    if (existingItem.quantity >= Number(product.stock || 0)) {
+      alert("You cannot add more than available stock.");
+      return;
+    }
+    existingItem.quantity += 1;
+  } else {
+    cart.push({
+      id: product.id,
+      name: product.name,
+      price: Number(product.price || 0),
+      image: Array.isArray(product.images) && product.images.length ? `${API_BASE}/${product.images[0]}` : "",
+      quantity: 1
+    });
+  }
+
+  saveCart(cart);
+  renderMiniCart();
+
+  if (button) {
+    const originalText = button.innerText;
+    button.classList.add("added");
+    button.innerText = "Added ✓";
+
+    setTimeout(() => {
+      button.classList.remove("added");
+      button.innerText = originalText;
+    }, 1200);
+  }
+}
+
+function renderMiniCart() {
+  const cart = getCart();
+  const miniCartItems = document.getElementById("mini-cart-items");
+  const miniCartTotal = document.getElementById("mini-cart-total");
+
+  if (!miniCartItems || !miniCartTotal) return;
+
+  miniCartItems.innerHTML = "";
+
+  if (!cart.length) {
+    miniCartItems.innerHTML = "<p>Your cart is empty.</p>";
+    miniCartTotal.textContent = "0.00";
+    return;
+  }
+
+  let total = 0;
+
+  cart.forEach(item => {
+    total += Number(item.price) * Number(item.quantity);
+
+    const row = document.createElement("div");
+    row.className = "mini-cart-row";
+    row.innerHTML = `
+      <span>${escapeHtml(item.name)} x ${item.quantity}</span>
+      <span>€${(Number(item.price) * Number(item.quantity)).toFixed(2)}</span>
+    `;
+    miniCartItems.appendChild(row);
+  });
+
+  miniCartTotal.textContent = total.toFixed(2);
+}
+
+function escapeHtml(text) {
+  return String(text)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+loadProducts();
+renderMiniCart();
+</script>
+
+</body>
+</html>

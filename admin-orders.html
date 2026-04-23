@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Orders – Jafari Handmade</title>
+ <link rel="stylesheet" href="../styles.css">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f7f7f7;
+      margin: 0;
+      padding: 40px;
+      color: #222;
+    }
+
+    h1 {
+      margin-bottom: 12px;
+    }
+
+    .muted {
+      color: #777;
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+
+    .top-links {
+      margin-bottom: 25px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .top-links a {
+      display: inline-block;
+      text-decoration: none;
+      color: white;
+      background: #222;
+      padding: 10px 16px;
+      border-radius: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 24px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .search-box input {
+      width: 100%;
+      max-width: 420px;
+      padding: 12px 14px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+      background: white;
+    }
+
+    .summary-box {
+      background: white;
+      border-radius: 14px;
+      padding: 14px 18px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+      font-size: 14px;
+      color: #555;
+    }
+
+    .orders-wrapper {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+
+    .orders-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .orders-table th,
+    .orders-table td {
+      padding: 16px 14px;
+      text-align: left;
+      border-bottom: 1px solid #eee;
+      vertical-align: top;
+    }
+
+    .orders-table th {
+      background: #fafafa;
+      font-size: 14px;
+      color: #555;
+    }
+
+    .orders-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .order-number {
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    .customer-name {
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+    .customer-email {
+      color: #666;
+      font-size: 14px;
+      word-break: break-word;
+    }
+
+    .products-list {
+      line-height: 1.6;
+      color: #444;
+      font-size: 14px;
+    }
+
+    .shipping-address {
+      line-height: 1.6;
+      color: #444;
+      font-size: 14px;
+    }
+
+    .shipping-name {
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      background: #e8f7ec;
+      color: #1f7a3d;
+      white-space: nowrap;
+    }
+
+    .order-date {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .order-total {
+      font-weight: bold;
+      font-size: 15px;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      padding: 28px;
+      color: #777;
+    }
+
+    @media (max-width: 980px) {
+      .orders-wrapper {
+        overflow-x: auto;
+      }
+
+      .orders-table {
+        min-width: 1200px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>All Orders</h1>
+  <p class="muted">View and search all customer orders from your webshop.</p>
+
+  <div class="top-links">
+    <a href="admin-dashboard.html">Dashboard</a>
+    <a href="admin-orders.html">View All Orders</a>
+    <a href="/HTML/products.html">Shop</a>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Search by order number, customer, email, product or address..."
+      >
+    </div>
+
+    <div class="summary-box">
+      Showing <strong id="resultsCount">0</strong> orders
+    </div>
+  </div>
+
+  <div class="orders-wrapper">
+    <table class="orders-table">
+      <thead>
+        <tr>
+          <th>Order</th>
+          <th>Customer</th>
+          <th>Products</th>
+          <th>Shipping Address</th>
+          <th>Date</th>
+          <th>Status</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody id="ordersTable"></tbody>
+    </table>
+    <div id="emptyState" class="empty-state" style="display:none;">No matching orders found.</div>
+  </div>
+
+  <script>
+    let allOrders = [];
+
+    function getOrderTotal(order) {
+      return Number(
+        order.total ??
+        order.amount_total ??
+        order.total_amount ??
+        0
+      );
+    }
+
+    function getOrderDate(order) {
+      return (
+        order.date ||
+        order.created_at ||
+        order.created ||
+        order.order_date ||
+        "-"
+      );
+    }
+
+    function getOrderStatus(order) {
+      return (
+        order.status ||
+        order.payment_status ||
+        "Paid"
+      );
+    }
+
+    function getItemsHtml(order) {
+      if (!order.items || !order.items.length) {
+        return "No products";
+      }
+
+      return order.items.map(item => {
+        const qty = item.qty ?? item.quantity ?? 1;
+        return `${item.name} x${qty}`;
+      }).join("<br>");
+    }
+
+    function getItemsSearchText(order) {
+      if (!order.items || !order.items.length) {
+        return "";
+      }
+
+      return order.items.map(item => {
+        const qty = item.qty ?? item.quantity ?? 1;
+        return `${item.name} x${qty}`;
+      }).join(", ");
+    }
+
+    function formatDate(dateValue) {
+      if (!dateValue || dateValue === "-") return "-";
+
+      const parsed = new Date(dateValue);
+
+      if (isNaN(parsed.getTime())) return dateValue;
+
+      return parsed.toLocaleString("en-GB", {
+        year: "numeric",
+        month: "short",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function getShippingAddress(order) {
+      return order.shipping_address || {};
+    }
+
+    function getShippingAddressHtml(order) {
+      const address = getShippingAddress(order);
+
+      const name = address.name || "";
+      const line1 = address.line1 || "";
+      const line2 = address.line2 || "";
+      const postalCode = address.postal_code || "";
+      const city = address.city || "";
+      const state = address.state || "";
+      const country = address.country || "";
+
+      const cityLine = [postalCode, city].filter(Boolean).join(" ");
+      const regionLine = [state, country].filter(Boolean).join(", ");
+
+      const lines = [
+        name ? `<div class="shipping-name">${escapeHtml(name)}</div>` : "",
+        line1 ? `<div>${escapeHtml(line1)}</div>` : "",
+        line2 ? `<div>${escapeHtml(line2)}</div>` : "",
+        cityLine ? `<div>${escapeHtml(cityLine)}</div>` : "",
+        regionLine ? `<div>${escapeHtml(regionLine)}</div>` : ""
+      ].filter(Boolean);
+
+      if (!lines.length) {
+        return "No address";
+      }
+
+      return `<div class="shipping-address">${lines.join("")}</div>`;
+    }
+
+    function getShippingAddressSearchText(order) {
+      const address = getShippingAddress(order);
+
+      return [
+        address.name,
+        address.line1,
+        address.line2,
+        address.postal_code,
+        address.city,
+        address.state,
+        address.country,
+        order.shipping_address_text
+      ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    }
+
+    function renderOrders(orders) {
+      const table = document.getElementById("ordersTable");
+      const resultsCount = document.getElementById("resultsCount");
+      const emptyState = document.getElementById("emptyState");
+
+      table.innerHTML = "";
+      resultsCount.textContent = orders.length;
+
+      if (!orders.length) {
+        emptyState.style.display = "block";
+        return;
+      }
+
+      emptyState.style.display = "none";
+
+      orders.forEach(order => {
+        const orderNumber = order.order_number ?? "-";
+        const customerName = order.customer_name ?? "-";
+        const customerEmail = order.customer_email ?? "-";
+        const itemsHtml = getItemsHtml(order);
+        const shippingAddressHtml = getShippingAddressHtml(order);
+        const total = getOrderTotal(order);
+        const dateText = formatDate(getOrderDate(order));
+        const status = getOrderStatus(order);
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>
+            <div class="order-number">${escapeHtml(orderNumber)}</div>
+          </td>
+          <td>
+            <div class="customer-name">${escapeHtml(customerName)}</div>
+            <div class="customer-email">${escapeHtml(customerEmail)}</div>
+          </td>
+          <td>
+            <div class="products-list">${itemsHtml}</div>
+          </td>
+          <td>
+            ${shippingAddressHtml}
+          </td>
+          <td>
+            <div class="order-date">${escapeHtml(dateText)}</div>
+          </td>
+          <td>
+            <span class="status-badge">${escapeHtml(status)}</span>
+          </td>
+          <td>
+            <div class="order-total">€${total.toFixed(2)}</div>
+          </td>
+        `;
+
+        table.appendChild(row);
+      });
+    }
+
+    function filterOrders(searchText) {
+      const value = searchText.toLowerCase().trim();
+
+      if (!value) {
+        renderOrders(allOrders);
+        return;
+      }
+
+      const filtered = allOrders.filter(order => {
+        const orderNumber = (order.order_number ?? "").toLowerCase();
+        const customerName = (order.customer_name ?? "").toLowerCase();
+        const customerEmail = (order.customer_email ?? "").toLowerCase();
+        const itemsText = getItemsSearchText(order).toLowerCase();
+        const addressText = getShippingAddressSearchText(order);
+
+        return (
+          orderNumber.includes(value) ||
+          customerName.includes(value) ||
+          customerEmail.includes(value) ||
+          itemsText.includes(value) ||
+          addressText.includes(value)
+        );
+      });
+
+      renderOrders(filtered);
+    }
+
+    async function loadOrders() {
+      try {
+        const res = await fetch("http://127.0.0.1:4242/orders");
+        const orders = await res.json();
+
+        allOrders = Array.isArray(orders) ? orders.slice().reverse() : [];
+        renderOrders(allOrders);
+      } catch (error) {
+        console.error("Orders page error:", error);
+        document.getElementById("emptyState").style.display = "block";
+        document.getElementById("emptyState").textContent = "Could not load orders.";
+      }
+    }
+
+    document.getElementById("searchInput").addEventListener("input", function () {
+      filterOrders(this.value);
+    });
+
+    loadOrders();
+  </script>
+
+</body>
+</html>
